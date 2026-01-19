@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background Circle -->
+  <circle cx="100" cy="100" r="95" fill="#F3E5F5" stroke="#7C4DFF" stroke-width="2"/>
+  
+  <!-- Clock Circle -->
+  <circle cx="100" cy="100" r="75" fill="white" stroke="#7C4DFF" stroke-width="3"/>
+  
+  <!-- Center Dot -->
+  <circle cx="100" cy="100" r="6" fill="#7C4DFF"/>
+  
+  <!-- Hour Hand -->
+  <line x1="100" y1="100" x2="100" y2="60" stroke="#7C4DFF" stroke-width="4" stroke-linecap="round"/>
+  
+  <!-- Minute Hand -->
+  <line x1="100" y1="100" x2="130" y2="100" stroke="#7C4DFF" stroke-width="3" stroke-linecap="round"/>
+  
+  <!-- Second Hand -->
+  <line x1="100" y1="100" x2="100" y2="130" stroke="#FF6F00" stroke-width="2" stroke-linecap="round"/>
+  
+  <!-- Hour Markers -->
+  <circle cx="100" cy="35" r="4" fill="#7C4DFF"/>
+  <circle cx="130" cy="65" r="3" fill="#7C4DFF"/>
+  <circle cx="150" cy="100" r="4" fill="#7C4DFF"/>
+  <circle cx="130" cy="135" r="3" fill="#7C4DFF"/>
+  <circle cx="100" cy="165" r="4" fill="#7C4DFF"/>
+  <circle cx="70" cy="135" r="3" fill="#7C4DFF"/>
+  <circle cx="50" cy="100" r="4" fill="#7C4DFF"/>
+  <circle cx="70" cy="65" r="3" fill="#7C4DFF"/>
+</svg>
