@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../extensions/localization_extension.dart';
+import '../providers/settings_provider.dart';
 
 class DoaAdzanPage extends StatefulWidget {
   const DoaAdzanPage({super.key});
@@ -10,11 +13,21 @@ class DoaAdzanPage extends StatefulWidget {
 class _DoaAdzanPageState extends State<DoaAdzanPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  bool _initStateCompleted = false;
 
   @override
   void initState() {
+    _initStateCompleted = true; // Set FIRST
     super.initState();
     _tabController = TabController(length: 5, vsync: this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initStateCompleted) {
+      setState(() {}); // Force rebuild when locale changes
+    }
   }
 
   @override
@@ -25,77 +38,76 @@ class _DoaAdzanPageState extends State<DoaAdzanPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.deepPurple,
-        title: const Text('Doa Saat Mendengar Adzan'),
-        centerTitle: true,
-        elevation: 0,
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          indicatorColor: Colors.white,
-          tabs: const [
-            Tab(text: 'Subuh'),
-            Tab(text: 'Dzuhur'),
-            Tab(text: 'Ashar'),
-            Tab(text: 'Maghrib'),
-            Tab(text: 'Isya'),
-          ],
-        ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildDoaAdzanTab(
-            'Doa Saat Mendengar Adzan Subuh',
-            'Subuh',
-            '05:24 WIB',
-            Colors.blue,
-            'اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلَاةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
-            'Allahumma rabba hadzihi ad-da\'wati at-tammah wa as-solati al-qa\'imah ati Muhammadan al-wasilah wa al-fadilah wa b\'atshu maqaman mahmudan alladzii wa\'attahu',
-            'Ya Allah, Tuhan dari do\'a yang sempurna ini dan shalat yang akan didirikan, berikanlah kepada Muhammad kedudukan yang mulia dan kelebihan, dan bangkitlah dia ke tempat yang terpuji yang telah Engkau janjikan.',
+    return Consumer<SettingsProvider>(
+      builder: (context, settings, _) {
+        return Scaffold(
+          backgroundColor: Colors.white,
+          appBar: AppBar(
+            backgroundColor: Colors.deepPurple,
+            title: Text(context.l10n.doaAzanGeneral),
+            centerTitle: true,
+            elevation: 0,
+            bottom: TabBar(
+              controller: _tabController,
+              labelColor: Colors.white,
+              unselectedLabelColor: Colors.white70,
+              indicatorColor: Colors.white,
+              tabs: const [
+                Tab(text: 'Subuh'),
+                Tab(text: 'Dzuhur'),
+                Tab(text: 'Ashar'),
+                Tab(text: 'Maghrib'),
+                Tab(text: 'Isya'),
+              ],
+            ),
           ),
-          _buildDoaAdzanTab(
-            'Doa Saat Mendengar Adzan Dzuhur',
-            'Dzuhur',
-            '12:18 WIB',
-            Colors.orange,
-            'اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلَاةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
-            'Allahumma rabba hadzihi ad-da\'wati at-tammah wa as-solati al-qa\'imah ati Muhammadan al-wasilah wa al-fadilah wa b\'atshu maqaman mahmudan alladzii wa\'attahu',
-            'Ya Allah, Tuhan dari do\'a yang sempurna ini dan shalat yang akan didirikan, berikanlah kepada Muhammad kedudukan yang mulia dan kelebihan, dan bangkitlah dia ke tempat yang terpuji yang telah Engkau janjikan.',
+          body: TabBarView(
+            controller: _tabController,
+            children: [
+              _buildDoaAdzanTab(
+                '${context.l10n.doaWhenHearingAdzan} Subuh',
+                'Subuh',
+                '05:24 WIB',
+                Colors.blue,
+                'اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلَاةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
+                'Allahumma rabba hadzihi ad-da\'wati at-tammah wa as-solati al-qa\'imah ati Muhammadan al-wasilah wa al-fadilah wa b\'atshu maqaman mahmudan alladzii wa\'attahu',
+              ),
+              _buildDoaAdzanTab(
+                '${context.l10n.doaWhenHearingAdzan} Dzuhur',
+                'Dzuhur',
+                '12:18 WIB',
+                Colors.orange,
+                'اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلَاةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
+                'Allahumma rabba hadzihi ad-da\'wati at-tammah wa as-solati al-qa\'imah ati Muhammadan al-wasilah wa al-fadilah wa b\'atshu maqaman mahmudan alladzii wa\'attahu',
+              ),
+              _buildDoaAdzanTab(
+                '${context.l10n.doaWhenHearingAdzan} Ashar',
+                'Ashar',
+                '15:42 WIB',
+                Colors.red,
+                'اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلَاةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
+                'Allahumma rabba hadzihi ad-da\'wati at-tammah wa as-solati al-qa\'imah ati Muhammadan al-wasilah wa al-fadilah wa b\'atshu maqaman mahmudan alladzii wa\'attahu',
+              ),
+              _buildDoaAdzanTab(
+                '${context.l10n.doaWhenHearingAdzan} Maghrib',
+                'Maghrib',
+                '18:15 WIB',
+                Colors.purple,
+                'اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلَاةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
+                'Allahumma rabba hadzihi ad-da\'wati at-tammah wa as-solati al-qa\'imah ati Muhammadan al-wasilah wa al-fadilah wa b\'atshu maqaman mahmudan alladzii wa\'attahu',
+              ),
+              _buildDoaAdzanTab(
+                '${context.l10n.doaWhenHearingAdzan} Isya',
+                'Isya',
+                '19:30 WIB',
+                Colors.indigo,
+                'اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلَاةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
+                'Allahumma rabba hadzihi ad-da\'wati at-tammah wa as-solati al-qa\'imah ati Muhammadan al-wasilah wa al-fadilah wa b\'atshu maqaman mahmudan alladzii wa\'attahu',
+              ),
+            ],
           ),
-          _buildDoaAdzanTab(
-            'Doa Saat Mendengar Adzan Ashar',
-            'Ashar',
-            '15:42 WIB',
-            Colors.red,
-            'اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلَاةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
-            'Allahumma rabba hadzihi ad-da\'wati at-tammah wa as-solati al-qa\'imah ati Muhammadan al-wasilah wa al-fadilah wa b\'atshu maqaman mahmudan alladzii wa\'attahu',
-            'Ya Allah, Tuhan dari do\'a yang sempurna ini dan shalat yang akan didirikan, berikanlah kepada Muhammad kedudukan yang mulia dan kelebihan, dan bangkitlah dia ke tempat yang terpuji yang telah Engkau janjikan.',
-          ),
-          _buildDoaAdzanTab(
-            'Doa Saat Mendengar Adzan Maghrib',
-            'Maghrib',
-            '18:15 WIB',
-            Colors.purple,
-            'اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلَاةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
-            'Allahumma rabba hadzihi ad-da\'wati at-tammah wa as-solati al-qa\'imah ati Muhammadan al-wasilah wa al-fadilah wa b\'atshu maqaman mahmudan alladzii wa\'attahu',
-            'Ya Allah, Tuhan dari do\'a yang sempurna ini dan shalat yang akan didirikan, berikanlah kepada Muhammad kedudukan yang mulia dan kelebihan, dan bangkitlah dia ke tempat yang terpuji yang telah Engkau janjikan.',
-          ),
-          _buildDoaAdzanTab(
-            'Doa Saat Mendengar Adzan Isya',
-            'Isya',
-            '19:30 WIB',
-            Colors.indigo,
-            'اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلَاةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
-            'Allahumma rabba hadzihi ad-da\'wati at-tammah wa as-solati al-qa\'imah ati Muhammadan al-wasilah wa al-fadilah wa b\'atshu maqaman mahmudan alladzii wa\'attahu',
-            'Ya Allah, Tuhan dari do\'a yang sempurna ini dan shalat yang akan didirikan, berikanlah kepada Muhammad kedudukan yang mulia dan kelebihan, dan bangkitlah dia ke tempat yang terpuji yang telah Engkau janjikan.',
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -106,7 +118,6 @@ class _DoaAdzanPageState extends State<DoaAdzanPage>
     Color color,
     String arabicText,
     String transliteration,
-    String translation,
   ) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -125,7 +136,7 @@ class _DoaAdzanPageState extends State<DoaAdzanPage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Waktu Adzan $sholat',
+                  '${context.l10n.prayerTime} $sholat',
                   style: TextStyle(
                     fontSize: 14,
                     color: Colors.grey,
@@ -169,13 +180,22 @@ class _DoaAdzanPageState extends State<DoaAdzanPage>
           ),
           const SizedBox(height: 20),
           Text(
-            'Doa Ketika Mendengar Adzan $sholat',
+            context.l10n.doaWhenHearingAdzan,
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 20),
+          Text(
+            context.l10n.arabicText,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey,
+            ),
+          ),
+          const SizedBox(height: 8),
           Text(
             arabicText,
             textAlign: TextAlign.center,
@@ -187,6 +207,15 @@ class _DoaAdzanPageState extends State<DoaAdzanPage>
           ),
           const SizedBox(height: 12),
           Text(
+            context.l10n.transliteration,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
             transliteration,
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -196,12 +225,29 @@ class _DoaAdzanPageState extends State<DoaAdzanPage>
           ),
           const SizedBox(height: 12),
           Text(
-            translation,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              color: Colors.grey.shade700,
-              height: 1.6,
+            context.l10n.meaning,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade50,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              context.l10n.doaAdzanMeaning,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: Colors.grey.shade700,
+                height: 1.6,
+              ),
             ),
           ),
           const SizedBox(height: 30),
@@ -215,7 +261,7 @@ class _DoaAdzanPageState extends State<DoaAdzanPage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Tips:',
+                  context.l10n.tipsLabel,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
@@ -223,9 +269,9 @@ class _DoaAdzanPageState extends State<DoaAdzanPage>
                   ),
                 ),
                 const SizedBox(height: 12),
-                _buildTipItem('Bacakan doa dengan khusyu ketika mendengar adzan'),
-                _buildTipItem('Ulangi doa setelah selesai adzan'),
-                _buildTipItem('Doa hendaknya diucapkan dengan suara yang jelas'),
+                _buildTipItem(context.l10n.concentrateWhileReciting),
+                _buildTipItem(context.l10n.repeatAfterAdzan),
+                _buildTipItem(context.l10n.readInArabicAndTranslation),
                 _buildTipItem('Niatkan doa untuk kebaikan dan mendapat syafaat dari Nabi Muhammad'),
               ],
             ),

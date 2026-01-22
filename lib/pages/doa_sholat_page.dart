@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../extensions/localization_extension.dart';
+import '../providers/settings_provider.dart';
 
 class DoaSholatPage extends StatefulWidget {
   const DoaSholatPage({super.key});
@@ -10,11 +13,21 @@ class DoaSholatPage extends StatefulWidget {
 class _DoaSholatPageState extends State<DoaSholatPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  bool _initStateCompleted = false;
 
   @override
   void initState() {
+    _initStateCompleted = true; // Set FIRST
     super.initState();
     _tabController = TabController(length: 5, vsync: this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initStateCompleted) {
+      setState(() {}); // Force rebuild when locale changes
+    }
   }
 
   @override
@@ -25,87 +38,86 @@ class _DoaSholatPageState extends State<DoaSholatPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.deepPurple,
-        title: const Text('Doa Setelah Sholat'),
-        centerTitle: true,
-        elevation: 0,
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          indicatorColor: Colors.white,
-          tabs: const [
-            Tab(text: 'Subuh'),
-            Tab(text: 'Dzuhur'),
-            Tab(text: 'Ashar'),
-            Tab(text: 'Maghrib'),
-            Tab(text: 'Isya'),
-          ],
-        ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildDoaSholatTab(
-            'Doa Setelah Sholat Subuh',
-            'Subuh',
-            '05:24 WIB',
-            Colors.blue,
-            'اَسْتَغْفِرُ اللهَ (3x)',
-            'Astaghfirullaah (Saya memohon ampun kepada Allah)',
-            'اَللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',
-            'Allahumma anta as-salam wa minka as-salam tabarakta ya dza al-jalali wa al-ikram',
-            'Ya Allah, Engkau adalah pemberi kedamaian dan dari Engkau datang kedamaian. Engkau Maha Mulia dan Maha Berkati, wahai Pemilik keagungan dan kemuliaan.',
+    return Consumer<SettingsProvider>(
+      builder: (context, settings, _) {
+        return Scaffold(
+          backgroundColor: Colors.white,
+          appBar: AppBar(
+            backgroundColor: Colors.deepPurple,
+            title: Text(context.l10n.doaSholat),
+            centerTitle: true,
+            elevation: 0,
+            bottom: TabBar(
+              controller: _tabController,
+              labelColor: Colors.white,
+              unselectedLabelColor: Colors.white70,
+              indicatorColor: Colors.white,
+              tabs: const [
+                Tab(text: 'Subuh'),
+                Tab(text: 'Dzuhur'),
+                Tab(text: 'Ashar'),
+                Tab(text: 'Maghrib'),
+                Tab(text: 'Isya'),
+              ],
+            ),
           ),
-          _buildDoaSholatTab(
-            'Doa Setelah Sholat Dzuhur',
-            'Dzuhur',
-            '12:18 WIB',
-            Colors.orange,
-            'اَسْتَغْفِرُ اللهَ (3x)',
-            'Astaghfirullaah (Saya memohon ampun kepada Allah)',
-            'اَللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',
-            'Allahumma anta as-salam wa minka as-salam tabarakta ya dza al-jalali wa al-ikram',
-            'Ya Allah, Engkau adalah pemberi kedamaian dan dari Engkau datang kedamaian. Engkau Maha Mulia dan Maha Berkati, wahai Pemilik keagungan dan kemuliaan.',
+          body: TabBarView(
+            controller: _tabController,
+            children: [
+              _buildDoaSholatTab(
+                '${context.l10n.doaSholat} Subuh',
+                'Subuh',
+                '05:24 WIB',
+                Colors.blue,
+                'اَسْتَغْفِرُ اللهَ (3x)',
+                'Astaghfirullaah (Saya memohon ampun kepada Allah)',
+                'اَللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',
+                'Allahumma anta as-salam wa minka as-salam tabarakta ya dza al-jalali wa al-ikram',
+              ),
+              _buildDoaSholatTab(
+                '${context.l10n.doaSholat} Dzuhur',
+                'Dzuhur',
+                '12:18 WIB',
+                Colors.orange,
+                'اَسْتَغْفِرُ اللهَ (3x)',
+                'Astaghfirullaah (Saya memohon ampun kepada Allah)',
+                'اَللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',
+                'Allahumma anta as-salam wa minka as-salam tabarakta ya dza al-jalali wa al-ikram',
+              ),
+              _buildDoaSholatTab(
+                '${context.l10n.doaSholat} Ashar',
+                'Ashar',
+                '15:42 WIB',
+                Colors.red,
+                'اَسْتَغْفِرُ اللهَ (3x)',
+                'Astaghfirullaah (Saya memohon ampun kepada Allah)',
+                'اَللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',
+                'Allahumma anta as-salam wa minka as-salam tabarakta ya dza al-jalali wa al-ikram',
+              ),
+              _buildDoaSholatTab(
+                '${context.l10n.doaSholat} Maghrib',
+                'Maghrib',
+                '18:15 WIB',
+                Colors.purple,
+                'اَسْتَغْفِرُ اللهَ (3x)',
+                'Astaghfirullaah (Saya memohon ampun kepada Allah)',
+                'اَللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',
+                'Allahumma anta as-salam wa minka as-salam tabarakta ya dza al-jalali wa al-ikram',
+              ),
+              _buildDoaSholatTab(
+                '${context.l10n.doaSholat} Isya',
+                'Isya',
+                '19:30 WIB',
+                Colors.indigo,
+                'اَسْتَغْفِرُ اللهَ (3x)',
+                'Astaghfirullaah (Saya memohon ampun kepada Allah)',
+                'اَللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',
+                'Allahumma anta as-salam wa minka as-salam tabarakta ya dza al-jalali wa al-ikram',
+              ),
+            ],
           ),
-          _buildDoaSholatTab(
-            'Doa Setelah Sholat Ashar',
-            'Ashar',
-            '15:42 WIB',
-            Colors.red,
-            'اَسْتَغْفِرُ اللهَ (3x)',
-            'Astaghfirullaah (Saya memohon ampun kepada Allah)',
-            'اَللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',
-            'Allahumma anta as-salam wa minka as-salam tabarakta ya dza al-jalali wa al-ikram',
-            'Ya Allah, Engkau adalah pemberi kedamaian dan dari Engkau datang kedamaian. Engkau Maha Mulia dan Maha Berkati, wahai Pemilik keagungan dan kemuliaan.',
-          ),
-          _buildDoaSholatTab(
-            'Doa Setelah Sholat Maghrib',
-            'Maghrib',
-            '18:15 WIB',
-            Colors.purple,
-            'اَسْتَغْفِرُ اللهَ (3x)',
-            'Astaghfirullaah (Saya memohon ampun kepada Allah)',
-            'اَللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',
-            'Allahumma anta as-salam wa minka as-salam tabarakta ya dza al-jalali wa al-ikram',
-            'Ya Allah, Engkau adalah pemberi kedamaian dan dari Engkau datang kedamaian. Engkau Maha Mulia dan Maha Berkati, wahai Pemilik keagungan dan kemuliaan.',
-          ),
-          _buildDoaSholatTab(
-            'Doa Setelah Sholat Isya',
-            'Isya',
-            '19:30 WIB',
-            Colors.indigo,
-            'اَسْتَغْفِرُ اللهَ (3x)',
-            'Astaghfirullaah (Saya memohon ampun kepada Allah)',
-            'اَللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',
-            'Allahumma anta as-salam wa minka as-salam tabarakta ya dza al-jalali wa al-ikram',
-            'Ya Allah, Engkau adalah pemberi kedamaian dan dari Engkau datang kedamaian. Engkau Maha Mulia dan Maha Berkati, wahai Pemilik keagungan dan kemuliaan.',
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -118,7 +130,6 @@ class _DoaSholatPageState extends State<DoaSholatPage>
     String transliteration1,
     String arabicText2,
     String transliteration2,
-    String translation2,
   ) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -137,7 +148,7 @@ class _DoaSholatPageState extends State<DoaSholatPage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Waktu Sholat $sholat',
+                  '${context.l10n.prayerTime} $sholat',
                   style: TextStyle(
                     fontSize: 14,
                     color: Colors.grey,
@@ -181,13 +192,22 @@ class _DoaSholatPageState extends State<DoaSholatPage>
           ),
           const SizedBox(height: 20),
           Text(
-            'Bacaan Doa Setelah Sholat $sholat',
+            '${context.l10n.doa} ${context.l10n.meaning}',
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 20),
+          Text(
+            context.l10n.arabicText,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey,
+            ),
+          ),
+          const SizedBox(height: 8),
           Text(
             arabicText1,
             textAlign: TextAlign.center,
@@ -199,6 +219,15 @@ class _DoaSholatPageState extends State<DoaSholatPage>
           ),
           const SizedBox(height: 12),
           Text(
+            context.l10n.transliteration,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
             transliteration1,
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -206,7 +235,42 @@ class _DoaSholatPageState extends State<DoaSholatPage>
               color: Colors.grey.shade600,
             ),
           ),
+          const SizedBox(height: 12),
+          Text(
+            context.l10n.meaning,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              context.l10n.astaghfirullahMeaning,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: Colors.grey.shade700,
+                height: 1.6,
+              ),
+            ),
+          ),
           const SizedBox(height: 30),
+          Text(
+            context.l10n.arabicText,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey,
+            ),
+          ),
+          const SizedBox(height: 8),
           Text(
             arabicText2,
             textAlign: TextAlign.center,
@@ -218,6 +282,15 @@ class _DoaSholatPageState extends State<DoaSholatPage>
           ),
           const SizedBox(height: 12),
           Text(
+            context.l10n.transliteration,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
             transliteration2,
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -227,12 +300,28 @@ class _DoaSholatPageState extends State<DoaSholatPage>
           ),
           const SizedBox(height: 12),
           Text(
-            translation2,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              color: Colors.grey.shade700,
-              height: 1.6,
+            context.l10n.meaning,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              context.l10n.doaSholatMeaning,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: Colors.grey.shade700,
+                height: 1.6,
+              ),
             ),
           ),
           const SizedBox(height: 30),
@@ -246,7 +335,7 @@ class _DoaSholatPageState extends State<DoaSholatPage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Tips:',
+                  '${context.l10n.tipsLabel}:',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
@@ -254,10 +343,10 @@ class _DoaSholatPageState extends State<DoaSholatPage>
                   ),
                 ),
                 const SizedBox(height: 12),
-                _buildTipItem('Bacakan doa dengan khusyu dan penuh perasaan', color),
-                _buildTipItem('Ulangi doa istighfar sebanyak 3 kali', color),
-                _buildTipItem('Doa hendaknya diucapkan dengan suara yang jelas', color),
-                _buildTipItem('Niatkan doa untuk kebaikan dan ampunan Allah', color),
+                _buildTipItem(context.l10n.concentrateWhilePraying, color),
+                _buildTipItem(context.l10n.repeatAfterPrayer, color),
+                _buildTipItem(context.l10n.understandTheMeaning, color),
+                _buildTipItem(context.l10n.raiseHandWhilePraying, color),
               ],
             ),
           ),

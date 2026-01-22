@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/simple_nav.dart';
+import '../extensions/localization_extension.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -13,6 +14,22 @@ class _ProfilePageState extends State<ProfilePage> {
   final _emailController = TextEditingController(text: 'ahmad@gmail.com');
   final _phoneController = TextEditingController(text: '+62 812-3456-7890');
   bool _isEditing = false;
+  bool _initStateCompleted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Force rebuild ketika locale berubah (saat user ganti bahasa)
+    if (_initStateCompleted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void initState() {
+    _initStateCompleted = true; // Set FIRST
+    super.initState();
+  }
 
   @override
   void dispose() {
@@ -35,7 +52,7 @@ class _ProfilePageState extends State<ProfilePage> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         elevation: 0,
-        title: const Text('Profil'),
+        title: Text(context.l10n.profile),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),
@@ -68,7 +85,7 @@ class _ProfilePageState extends State<ProfilePage> {
             const SizedBox(height: 30),
             // Name Field
             _buildProfileField(
-              label: 'Nama Lengkap',
+              label: context.l10n.fullName,
               controller: _nameController,
               icon: Icons.person,
               enabled: _isEditing,
@@ -76,7 +93,7 @@ class _ProfilePageState extends State<ProfilePage> {
             const SizedBox(height: 15),
             // Email Field
             _buildProfileField(
-              label: 'Email',
+              label: context.l10n.email,
               controller: _emailController,
               icon: Icons.email,
               enabled: _isEditing,
@@ -84,7 +101,7 @@ class _ProfilePageState extends State<ProfilePage> {
             const SizedBox(height: 15),
             // Phone Field
             _buildProfileField(
-              label: 'Nomor Telepon',
+              label: context.l10n.phoneNumber,
               controller: _phoneController,
               icon: Icons.phone,
               enabled: _isEditing,
@@ -105,13 +122,13 @@ class _ProfilePageState extends State<ProfilePage> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Member Sejak',
-                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                      Text(
+                        context.l10n.memberSince,
+                        style: const TextStyle(fontSize: 12, color: Colors.grey),
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        '16 Januari 2026',
+                        _formatMemberDate(),
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -138,16 +155,16 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Profil berhasil diperbarui'),
-                      duration: Duration(seconds: 2),
+                    SnackBar(
+                      content: Text(context.l10n.profileUpdatedSuccessfully),
+                      duration: const Duration(seconds: 2),
                     ),
                   );
                   _toggleEdit();
                 },
-                child: const Text(
-                  'Simpan Perubahan',
-                  style: TextStyle(
+                child: Text(
+                  context.l10n.saveChanges,
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 16,
                   ),
@@ -196,5 +213,12 @@ class _ProfilePageState extends State<ProfilePage> {
             : Colors.black,
       ),
     );
+  }
+
+  String _formatMemberDate() {
+    // Member since January 16, 2026
+    final date = DateTime(2026, 1, 16);
+    final monthName = context.l10n.getMonthName(date.month);
+    return '${date.day} $monthName ${date.year}';
   }
 }

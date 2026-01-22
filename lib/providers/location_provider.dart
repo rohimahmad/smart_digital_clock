@@ -19,13 +19,34 @@ class LocationProvider extends ChangeNotifier {
   Future<void> _initialize() async {
     try {
       _prefs = await SharedPreferences.getInstance();
-      // Jangan auto-load lokasi - tunggu user klik "Minta Akses"
+      // Load saved location from preferences if it exists
+      await _loadSavedLocation();
       _isLoading = false;
       notifyListeners();
     } catch (e) {
       _error = e.toString();
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<void> _loadSavedLocation() async {
+    try {
+      final latitude = _prefs.getDouble('latitude');
+      final longitude = _prefs.getDouble('longitude');
+      final locationName = _prefs.getString('location_name');
+
+      if (latitude != null && longitude != null && locationName != null) {
+        _currentLocation = LocationData(
+          latitude: latitude,
+          longitude: longitude,
+          locationName: locationName,
+        );
+        print(
+            '✓ Saved location loaded: $locationName ($latitude, $longitude)');
+      }
+    } catch (e) {
+      print('⚠ Error loading saved location: $e');
     }
   }
 

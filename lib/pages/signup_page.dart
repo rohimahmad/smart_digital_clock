@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import '../extensions/localization_extension.dart';
+import 'package:provider/provider.dart';
+import '../providers/settings_provider.dart';
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
@@ -20,6 +23,22 @@ class _SignUpPageState extends State<SignUpPage> {
   bool _obscureConfirmPassword = true;
   bool _agreeToTerms = false;
   bool _isLoading = false;
+  bool _initStateCompleted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Force rebuild ketika locale berubah (saat user ganti bahasa)
+    if (_initStateCompleted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void initState() {
+    _initStateCompleted = true; // Set FIRST
+    super.initState();
+  }
 
   @override
   void dispose() {
@@ -149,26 +168,28 @@ class _SignUpPageState extends State<SignUpPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.deepPurple),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Buat Akun Baru',
-          style: TextStyle(
-            color: Colors.deepPurple,
-            fontWeight: FontWeight.bold,
+    return Consumer<SettingsProvider>(
+      builder: (context, settingsProvider, _) {
+        return Scaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.deepPurple),
+              onPressed: () => Navigator.pop(context),
+            ),
+            title: Text(
+              context.l10n.signupTitle,
+              style: const TextStyle(
+                color: Colors.deepPurple,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -190,16 +211,16 @@ class _SignUpPageState extends State<SignUpPage> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const Text(
-                      'Bergabunglah dengan Kami',
-                      style: TextStyle(
+                    Text(
+                      context.l10n.joinUs,
+                      style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Buat akun baru untuk menggunakan fitur lengkap',
+                      context.l10n.createAccountDescription,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
@@ -388,6 +409,8 @@ class _SignUpPageState extends State<SignUpPage> {
           ),
         ),
       ),
+    );
+      },
     );
   }
 

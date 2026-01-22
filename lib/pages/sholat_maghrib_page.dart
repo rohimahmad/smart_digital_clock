@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/simple_nav.dart';
+import '../extensions/localization_extension.dart';
 
 class SholatMaghribPage extends StatelessWidget {
   const SholatMaghribPage({super.key});
@@ -7,17 +8,17 @@ class SholatMaghribPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.purple.shade400,
+      backgroundColor: Colors.purple.shade300,
       appBar: AppBar(
-        backgroundColor: Colors.purple.shade400,
+        backgroundColor: Colors.purple.shade300,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Jadwal Sholat Maghrib',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          context.l10n.prayerTimeMaghrib,
+          style: const TextStyle(color: Colors.white),
         ),
       ),
       bottomNavigationBar: const SimpleNav(),

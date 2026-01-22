@@ -22,6 +22,8 @@ dependencies:
   timezone: ^0.9.4
   shared_preferences: ^2.2.2
   provider: ^6.0.0
+  just_audio: ^0.9.36
+  file_selector: ^1.0.0
 
 dev_dependencies:
   flutter_test:
@@ -36,3 +38,5 @@ flutter:
     - assets/icons/logo.svg
     - assets/icons/email.svg
     - assets/icons/lock.svg
+    - assets/sounds/
+    - assets/sounds/adhan_default.mp3

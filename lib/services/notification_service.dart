@@ -1,6 +1,7 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'audio_service.dart';
 
 class NotificationService {
   static final NotificationService _notificationService =
@@ -124,6 +125,12 @@ class NotificationService {
         platformChannelSpecifics,
         payload: payload,
       );
+      
+      // Play notification sound
+      if (soundEnabled) {
+        await AudioService().playNotificationSound();
+      }
+      
       print('✓ Notification shown: $title');
     } catch (e) {
       print('✗ Error showing notification: $e');
@@ -193,6 +200,12 @@ class NotificationService {
               UILocalNotificationDateInterpretation.absoluteTime,
           payload: prayerName,
         );
+        
+        // Play notification sound when scheduled
+        if (soundEnabled) {
+          await AudioService().playNotificationSound();
+        }
+        
         print('✓ Scheduled reminder (exact) for $prayerName at ${reminderTime.toString()}');
       } catch (e) {
         // Fallback ke inexact alarm jika exact alarm tidak diizinkan

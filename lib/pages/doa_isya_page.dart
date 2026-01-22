@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../extensions/localization_extension.dart';
 
 class DoaIsyaPage extends StatelessWidget {
   const DoaIsyaPage({super.key});
@@ -9,7 +10,7 @@ class DoaIsyaPage extends StatelessWidget {
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.indigo,
-        title: const Text('Doa Setelah Sholat Isya'),
+        title: Text(context.l10n.doaAfterIsha),
         centerTitle: true,
         elevation: 0,
       ),

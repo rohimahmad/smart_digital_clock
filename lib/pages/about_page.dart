@@ -1,30 +1,57 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../widgets/simple_nav.dart';
+import '../extensions/localization_extension.dart';
+import '../providers/settings_provider.dart';
 
-class AboutPage extends StatelessWidget {
+class AboutPage extends StatefulWidget {
   const AboutPage({super.key});
 
   @override
+  State<AboutPage> createState() => _AboutPageState();
+}
+
+class _AboutPageState extends State<AboutPage> {
+  bool _initStateCompleted = false;
+
+  @override
+  void initState() {
+    _initStateCompleted = true; // Set FIRST
+    super.initState();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Force rebuild ketika locale berubah (saat user ganti bahasa)
+    if (_initStateCompleted) {
+      setState(() {});
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
-        elevation: 0,
-        title: const Text('Tentang Aplikasi'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // App Icon/Logo
-            Container(
-              width: 80,
+    return Consumer<SettingsProvider>(
+      builder: (context, settingsProvider, _) {
+        return Scaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          appBar: AppBar(
+            backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
+            elevation: 0,
+            title: Text(context.l10n.aboutPageTitle),
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // App Icon/Logo
+                Container(
+                  width: 80,
               height: 80,
               decoration: BoxDecoration(
                 color: Colors.deepPurple,
@@ -49,7 +76,7 @@ class AboutPage extends StatelessWidget {
             const SizedBox(height: 5),
             // Version
             Text(
-              'Versi 1.0.0',
+              context.l10n.appVersion,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
@@ -68,9 +95,9 @@ class AboutPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Deskripsi',
-                    style: TextStyle(
+                  Text(
+                    context.l10n.description,
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: Colors.deepPurple,
@@ -78,7 +105,7 @@ class AboutPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Smart Digital Clock adalah aplikasi yang dirancang untuk membantu Anda mengatur jadwal sholat dan doa dengan mudah. Aplikasi ini menyediakan fitur jadwal waktu sholat, doa adzan, dan doa setelah sholat untuk semua waktu sholat (Subuh, Dzuhur, Ashar, Maghrib, dan Isya).',
+                    context.l10n.aboutAppDescription,
                     textAlign: TextAlign.justify,
                     style: TextStyle(
                       fontSize: 13,
@@ -106,9 +133,9 @@ class AboutPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Pengembang',
-                    style: TextStyle(
+                  Text(
+                    context.l10n.developer,
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: Colors.deepPurple,
@@ -173,7 +200,7 @@ class AboutPage extends StatelessWidget {
             const SizedBox(height: 20),
             // Copyright
             Text(
-              '© 2026 Smart Digital Clock. All rights reserved.',
+              context.l10n.copyright,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 11,
@@ -185,6 +212,8 @@ class AboutPage extends StatelessWidget {
         ),
       ),
       bottomNavigationBar: const SimpleNav(),
+    );
+      },
     );
   }
 
@@ -199,9 +228,9 @@ class AboutPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Fitur Utama',
-            style: TextStyle(
+          Text(
+            context.l10n.mainFeatures,
+            style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
               color: Colors.deepPurple,

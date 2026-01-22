@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../extensions/localization_extension.dart';
 
 class DoaAdzanAsharPage extends StatelessWidget {
   const DoaAdzanAsharPage({super.key});
@@ -8,8 +9,8 @@ class DoaAdzanAsharPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.red,
-        title: const Text('Doa Saat Adzan Ashar'),
+        backgroundColor: Colors.green,
+        title: Text(context.l10n.doaAzanAsr),
         centerTitle: true,
         elevation: 0,
       ),

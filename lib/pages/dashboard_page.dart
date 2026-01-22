@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../widgets/simple_nav.dart';
 import '../widgets/sholat_card.dart';
 import '../providers/settings_provider.dart';
 import '../providers/location_provider.dart';
 import '../services/prayer_time_service.dart';
+import '../extensions/localization_extension.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -19,34 +21,107 @@ class _DashboardPageState extends State<DashboardPage> {
   late String _currentDate;
   late String _hijriDate;
   late Timer _timer;
-  late String _currentLocation;
+  String _currentLocation = '';
   Map<String, String> _prayerTimes = {};
   bool _isLoadingPrayerTimes = true;
+  bool _initStateCompleted = false;
+  // ====== DEBUG FLAG ======
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Force rebuild ketika locale berubah (saat user ganti bahasa)
+    // Hanya lakukan setState setelah initState() selesai
+    if (_initStateCompleted) {
+      setState(() {
+        // Recalculate Hijri date when language changes
+        final now = DateTime.now();
+        _hijriDate = _calculateHijriDate(now);
+      });
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    _currentLocation = 'Belum Ada Lokasi';
-    _updateTime();
-    // Jangan auto-load prayer times - tunggu user klik "Minta Akses"
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+    _currentLocation = 'Loading...';
+    _currentTime = 'Loading...';
+    _currentDate = 'Loading...';
+    _hijriDate = 'Loading...';
+    _initStateCompleted = true; // Set SETELAH super.initState() selesai
+    
+    // Schedule first update after frame to ensure context is ready
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       _updateTime();
+      _loadSavedPrayerTimes();
+    });
+    
+    // Update time every second
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (mounted) _updateTime();
     });
   }
 
+  // Load prayer times from saved location
+  Future<void> _loadSavedPrayerTimes() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final latitude = prefs.getDouble('latitude');
+      final longitude = prefs.getDouble('longitude');
+      final locationName = prefs.getString('location_name');
+
+      if (latitude != null && longitude != null && locationName != null && mounted) {
+        // Found saved location
+        setState(() => _currentLocation = locationName);
+        
+        print('📍 Loading prayer times for saved location: $locationName ($latitude, $longitude)');
+        
+        // Fetch prayer times using saved coordinates
+        final times = await PrayerTimeService.getPrayerTimesFromAPI(
+          latitude,
+          longitude,
+        );
+
+        if (mounted) {
+          setState(() {
+            _prayerTimes = times;
+            _isLoadingPrayerTimes = false;
+          });
+          print('✅ Prayer times loaded from saved location: $_prayerTimes');
+        }
+      } else {
+        // No saved location found
+        if (mounted) {
+          setState(() {
+            _currentLocation = context.l10n.noLocationSet;
+            _isLoadingPrayerTimes = false;
+          });
+        }
+      }
+    } catch (e) {
+      print('⚠ Error loading saved prayer times: $e');
+      if (mounted) {
+        setState(() => _isLoadingPrayerTimes = false);
+      }
+    }
+  }
+
   void _updateTime() {
+    if (!mounted) return;
     final now = DateTime.now();
     setState(() {
       _currentTime =
           '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}';
       
-      // Format tanggal Gregorian
-      final days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-      final months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-      
-      final dayName = days[now.weekday - 1];
-      final monthName = months[now.month - 1];
-      _currentDate = '$dayName, ${now.day} $monthName ${now.year}';
+      // Format tanggal Gregorian dengan localization
+      try {
+        final dayName = context.l10n.getDayName(now.weekday);
+        final monthName = context.l10n.getMonthName(now.month);
+        _currentDate = '$dayName, ${now.day} $monthName ${now.year}';
+      } catch (e) {
+        // Fallback jika context tidak ready
+        _currentDate = '${now.day}/${now.month}/${now.year}';
+      }
       
       // Hitung tanggal Hijriah
       _hijriDate = _calculateHijriDate(now);
@@ -76,22 +151,22 @@ class _DashboardPageState extends State<DashboardPage> {
     int hijriMonth = (((j % 354.36667) / 29.5306).floor() + 1).toInt();
     int hijriDay = (j % 29.5306).floor().toInt() + 1;
 
-    final hijriMonths = [
-      'Muharram',
-      'Safar',
-      'Rabiul Awwal',
-      'Rabiul Akhir',
-      'Jumadil Awwal',
-      'Jumadil Akhir',
-      'Rajab',
-      'Syaban',
-      'Ramadhan',
-      'Syawal',
-      'Dzul Qaidah',
-      'Dzul Hijjah'
+    final hijriMonthNames = [
+      context.l10n.hijriMonthMuharram,
+      context.l10n.hijriMonthSafar,
+      context.l10n.hijriMonthRabiul,
+      context.l10n.hijriMonthRabiulAkhir,
+      context.l10n.hijriMonthJumadilAwwal,
+      context.l10n.hijriMonthJumadilAkhir,
+      context.l10n.hijriMonthRajab,
+      context.l10n.hijriMonthSyaban,
+      context.l10n.hijriMonthRamadhan,
+      context.l10n.hijriMonthSyawal,
+      context.l10n.hijriMonthDzulQaidah,
+      context.l10n.hijriMonthDzulHijjah
     ];
 
-    return '$hijriDay ${hijriMonths[hijriMonth - 1]} $hijriYear H';
+    return '$hijriDay ${hijriMonthNames[hijriMonth - 1]} $hijriYear H';
   }
 
   @override
@@ -105,9 +180,9 @@ class _DashboardPageState extends State<DashboardPage> {
       // Show loading
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('⏳ Meminta akses lokasi GPS...'),
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: Text(context.l10n.requestingGPSAccess),
+          duration: const Duration(seconds: 2),
         ),
       );
 
@@ -146,7 +221,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('✓ Lokasi berhasil diperbarui: ${preciseLocation.locationName}\n✓ Jadwal sholat telah diperbarui'),
+              content: Text('${context.l10n.locationUpdatedSuccessfully}: ${preciseLocation.locationName}\n${context.l10n.prayerTimeUpdated}'),
               backgroundColor: Colors.green,
               duration: const Duration(seconds: 3),
             ),
@@ -158,10 +233,10 @@ class _DashboardPageState extends State<DashboardPage> {
         // GPS gagal - tunjukkan error
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('✗ Gagal mendapatkan lokasi GPS.\n\nPastikan:\n1. Izin lokasi sudah diberikan\n2. GPS perangkat aktif\n3. Signal GPS kuat'),
+            SnackBar(
+              content: Text('${context.l10n.failedToGetLocation}\n\n${context.l10n.gpsErrorDetails}'),
               backgroundColor: Colors.red,
-              duration: Duration(seconds: 4),
+              duration: const Duration(seconds: 4),
             ),
           );
         }
@@ -170,7 +245,7 @@ class _DashboardPageState extends State<DashboardPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('✗ Error: $e'),
+            content: Text('✗ ${context.l10n.errorMessage}: $e'),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 3),
           ),
@@ -188,7 +263,7 @@ class _DashboardPageState extends State<DashboardPage> {
         backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         elevation: 0,
         title: Text(
-          'Smart Digital Clock',
+          context.l10n.appTitle,
           style: TextStyle(
             color: Theme.of(context).appBarTheme.titleTextStyle?.color,
             fontWeight: FontWeight.bold,
@@ -210,95 +285,102 @@ class _DashboardPageState extends State<DashboardPage> {
               );
             },
           ),
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.settings, color: Colors.deepPurple),
-            onSelected: (String result) {
-              if (result == 'profile') {
-                Navigator.pushNamed(context, '/profile');
-              } else if (result == 'settings') {
-                Navigator.pushNamed(context, '/settings');
-              } else if (result == 'about') {
-                Navigator.pushNamed(context, '/about');
-              } else if (result == 'logout') {
-                Navigator.pushReplacementNamed(context, '/login');
-              }
+          Consumer<SettingsProvider>(
+            builder: (context, settingsProvider, _) {
+              return PopupMenuButton<String>(
+                icon: const Icon(Icons.settings, color: Colors.deepPurple),
+                onSelected: (String result) {
+                  if (result == 'profile') {
+                    Navigator.pushNamed(context, '/profile');
+                  } else if (result == 'settings') {
+                    Navigator.pushNamed(context, '/settings');
+                  } else if (result == 'about') {
+                    Navigator.pushNamed(context, '/about');
+                  } else if (result == 'logout') {
+                    Navigator.pushReplacementNamed(context, '/login');
+                  }
+                },
+                itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                  PopupMenuItem<String>(
+                    value: 'profile',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.person, color: Colors.deepPurple),
+                        const SizedBox(width: 10),
+                        Text(context.l10n.profileMenuLabel),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem<String>(
+                    value: 'settings',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.tune, color: Colors.deepPurple),
+                        const SizedBox(width: 10),
+                        Text(context.l10n.settingsMenuLabel),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem<String>(
+                    value: 'about',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.info, color: Colors.deepPurple),
+                        const SizedBox(width: 10),
+                        Text(context.l10n.aboutMenuLabel),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuDivider(),
+                  PopupMenuItem<String>(
+                    value: 'logout',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.logout, color: Colors.red),
+                        const SizedBox(width: 10),
+                        Text(context.l10n.logoutMenuLabel, style: const TextStyle(color: Colors.red)),
+                      ],
+                    ),
+                  ),
+                ],
+              );
             },
-            itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-              const PopupMenuItem<String>(
-                value: 'profile',
-                child: Row(
-                  children: [
-                    Icon(Icons.person, color: Colors.deepPurple),
-                    SizedBox(width: 10),
-                    Text('Profil'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem<String>(
-                value: 'settings',
-                child: Row(
-                  children: [
-                    Icon(Icons.tune, color: Colors.deepPurple),
-                    SizedBox(width: 10),
-                    Text('Pengaturan'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem<String>(
-                value: 'about',
-                child: Row(
-                  children: [
-                    Icon(Icons.info, color: Colors.deepPurple),
-                    SizedBox(width: 10),
-                    Text('Tentang Aplikasi'),
-                  ],
-                ),
-              ),
-              const PopupMenuDivider(),
-              const PopupMenuItem<String>(
-                value: 'logout',
-                child: Row(
-                  children: [
-                    Icon(Icons.logout, color: Colors.red),
-                    SizedBox(width: 10),
-                    Text('Keluar', style: TextStyle(color: Colors.red)),
-                  ],
-                ),
-              ),
-            ],
           ),
         ],
       ),
       bottomNavigationBar: const SimpleNav(),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Digital Clock
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Colors.deepPurple.shade400,
-                      Colors.deepPurple.shade700,
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.deepPurple.withOpacity(0.3),
-                      blurRadius: 15,
-                      offset: const Offset(0, 8),
+      body: Consumer<SettingsProvider>(
+        builder: (context, settings, child) {
+          print('🔄 Dashboard Consumer rebuilt - Locale: ${settings.getLocale()}, l10n.appTitle=${context.l10n.appTitle}');
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Digital Clock
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Colors.deepPurple.shade400,
+                          Colors.deepPurple.shade700,
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.deepPurple.withOpacity(0.3),
+                          blurRadius: 15,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                child: Column(
+                    child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
@@ -337,162 +419,165 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 30),
-              
-              // Location info with request button
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.blue.shade50,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.blue.shade200),
                 ),
-                child: Row(
-                  children: [
-                    Icon(Icons.location_on, color: Colors.blue.shade700, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        _currentLocation,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.blue.shade700,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    if (_currentLocation == 'Belum Ada Lokasi' || _prayerTimes.isEmpty)
-                      SizedBox(
-                        height: 32,
-                        child: ElevatedButton.icon(
-                          onPressed: _requestLocationAndRefresh,
-                          icon: const Icon(Icons.location_searching, size: 16),
-                          label: const Text('Minta Akses', style: TextStyle(fontSize: 11)),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue.shade700,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                const SizedBox(height: 30),
+                
+                // Location info with request button
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade50,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.blue.shade200),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.location_on, color: Colors.blue.shade700, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _currentLocation.isEmpty ? context.l10n.noLocationSet : _currentLocation,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.blue.shade700,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Prayer Times - Show placeholder if no location
-              if (_prayerTimes.isEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: Colors.orange.shade50,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.orange.shade200),
+                      if (_currentLocation == context.l10n.noLocationSet || _prayerTimes.isEmpty)
+                        SizedBox(
+                          height: 32,
+                          child: ElevatedButton.icon(
+                            onPressed: _requestLocationAndRefresh,
+                            icon: const Icon(Icons.location_searching, size: 16),
+                            label: Text(context.l10n.requestAccessButton, style: const TextStyle(fontSize: 11)),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.blue.shade700,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                ),
+
+                const SizedBox(height: 20),
+
+                // Prayer Times - Show placeholder if no location
+                if (_prayerTimes.isEmpty)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.shade50,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.orange.shade200),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Icon(Icons.location_off, color: Colors.orange.shade700, size: 40),
+                        const SizedBox(height: 12),
+                        Text(
+                          context.l10n.prayerTimeNotAvailable,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.orange.shade700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          context.l10n.clickRequestAccess,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.orange.shade600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (_isLoadingPrayerTimes)
+                  const Center(
+                    child: CircularProgressIndicator(color: Colors.deepPurple),
+                  )
+                else
+                  Column(
                     children: [
-                      Icon(Icons.location_off, color: Colors.orange.shade700, size: 40),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Jadwal Waktu Sholat Belum Tersedia',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.orange.shade700,
-                        ),
+                      SholatCard(
+                        title: "Subuh",
+                        time: "${_prayerTimes['Subuh'] ?? '05:24'} WIB",
+                        color: const Color.fromARGB(255, 2, 255, 40),
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Klik tombol "Minta Akses" di atas untuk mendapatkan lokasi Anda',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.orange.shade600,
-                        ),
+                      SholatCard(
+                        title: "Dzuhur",
+                        time: "${_prayerTimes['Dzuhur'] ?? '12:18'} WIB",
+                        color: Colors.orange,
+                      ),
+                      SholatCard(
+                        title: "Ashar",
+                        time: "${_prayerTimes['Ashar'] ?? '15:42'} WIB",
+                        color: Colors.deepOrange,
+                      ),
+                      SholatCard(
+                        title: "Maghrib",
+                        time: "${_prayerTimes['Maghrib'] ?? '18:15'} WIB",
+                        color: Colors.purpleAccent,
+                      ),
+                      SholatCard(
+                        title: "Isya",
+                        time: "${_prayerTimes['Isya'] ?? '19:30'} WIB",
+                        color: const Color.fromARGB(255, 0, 254, 21),
                       ),
                     ],
                   ),
-                )
-              else if (_isLoadingPrayerTimes)
-                const Center(
-                  child: CircularProgressIndicator(color: Colors.deepPurple),
-                )
-              else
-                Column(
-                  children: [
-                    SholatCard(
-                      title: "Subuh",
-                      time: "${_prayerTimes['Subuh'] ?? '05:24'} WIB",
-                      color: const Color.fromARGB(255, 2, 255, 40),
-                    ),
-                    SholatCard(
-                      title: "Dzuhur",
-                      time: "${_prayerTimes['Dzuhur'] ?? '12:18'} WIB",
-                      color: Colors.orange,
-                    ),
-                    SholatCard(
-                      title: "Ashar",
-                      time: "${_prayerTimes['Ashar'] ?? '15:42'} WIB",
-                      color: Colors.deepOrange,
-                    ),
-                    SholatCard(
-                      title: "Maghrib",
-                      time: "${_prayerTimes['Maghrib'] ?? '18:15'} WIB",
-                      color: Colors.purpleAccent,
-                    ),
-                    SholatCard(
-                      title: "Isya",
-                      time: "${_prayerTimes['Isya'] ?? '19:30'} WIB",
-                      color: const Color.fromARGB(255, 0, 254, 21),
-                    ),
-                  ],
+                const SizedBox(height: 30),
+
+                _buildDoaCard(
+                  context,
+                  context.l10n.doaAdzan,
+                  context.l10n.doaAdzanDesc,
+                  Colors.deepPurple,
+                  '/doa-adzan',
                 ),
-              const SizedBox(height: 30),
+                const SizedBox(height: 30),
 
-              _buildDoaCard(
-                context,
-                "Doa Saat Mendengar Adzan",
-                "Bacaan doa saat adzan berkumandang",
-                Colors.deepPurple,
-                '/doa-adzan',
-              ),
-              const SizedBox(height: 30),
+                _buildDoaCard(
+                  context,
+                  context.l10n.doaAdzanSetelah,
+                  context.l10n.doaAdzanSetelahDesc,
+                  Colors.indigo,
+                  '/doa-adzan-setelah',
+                ),
+                const SizedBox(height: 30),
 
-              _buildDoaCard(
-                context,
-                "Doa Setelah Mendengar Adzan",
-                "Bacaan doa setelah adzan selesai",
-                Colors.indigo,
-                '/doa-adzan-setelah',
-              ),
-              const SizedBox(height: 30),
+                _buildDoaCard(
+                  context,
+                  context.l10n.doaSholat,
+                  context.l10n.doaSholatDesc,
+                  Colors.deepOrange,
+                  '/doa-sholat',
+                ),
+                const SizedBox(height: 30),
 
-              _buildDoaCard(
-                context,
-                "Doa Setelah Sholat",
-                "Bacaan doa setelah sholat untuk semua waktu",
-                Colors.deepOrange,
-                '/doa-sholat',
-              ),
-              const SizedBox(height: 30),
+                _buildDoaCard(
+                  context,
+                  context.l10n.tasbeeh,
+                  context.l10n.tasbeehDesc,
+                  Colors.teal,
+                  '/tasbeeh',
+                ),
+                const SizedBox(height: 30),
 
-              _buildDoaCard(
-                context,
-                "Tasbeeh (Tasbih)",
-                "Hitung bacaan dzikir dengan sempurna",
-                Colors.teal,
-                '/tasbeeh',
-              ),
-              const SizedBox(height: 30),
-
-              const SizedBox(height: 20),
-            ],
+                const SizedBox(height: 20),
+              ],
+            ),
           ),
-        ),
+        );
+        },
       ),
     );
   }
@@ -560,13 +645,13 @@ class _DashboardPageState extends State<DashboardPage> {
   String _getGreeting() {
     final hour = DateTime.now().hour;
     if (hour < 12) {
-      return 'Selamat Pagi';
+      return context.l10n.selamatPagi;
     } else if (hour < 15) {
-      return 'Selamat Siang';
+      return context.l10n.selamatSiang;
     } else if (hour < 18) {
-      return 'Selamat Sore';
+      return context.l10n.selamatSore;
     } else {
-      return 'Selamat Malam';
+      return context.l10n.selamatMalam;
     }
   }
 }

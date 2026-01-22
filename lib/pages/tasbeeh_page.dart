@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../widgets/simple_nav.dart';
+import '../extensions/localization_extension.dart';
+import '../providers/settings_provider.dart';
 
 class TasbeehPage extends StatefulWidget {
   const TasbeehPage({super.key});
@@ -15,11 +18,27 @@ class _TasbeehPageState extends State<TasbeehPage> {
   int counter4 = 0; // La ilaha illallah
   
   final int targetCount = 33;
+  bool _initStateCompleted = false;
+
+  @override
+  void initState() {
+    _initStateCompleted = true; // Set FIRST
+    super.initState();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initStateCompleted) {
+      setState(() {}); // Force rebuild when locale changes
+    }
+  }
 
   void _incrementCounter(int index) {
     setState(() {
-      if (index == 1 && counter1 < 999) counter1++;
-      else if (index == 2 && counter2 < 999) counter2++;
+      if (index == 1 && counter1 < 999) {
+        counter1++;
+      } else if (index == 2 && counter2 < 999) counter2++;
       else if (index == 3 && counter3 < 999) counter3++;
       else if (index == 4 && counter4 < 999) counter4++;
       
@@ -35,8 +54,9 @@ class _TasbeehPageState extends State<TasbeehPage> {
 
   void _showTargetReachedDialog(int index) {
     String tasbeehName = '';
-    if (index == 1) tasbeehName = 'Subhanallah';
-    else if (index == 2) tasbeehName = 'Alhamdulillah';
+    if (index == 1) {
+      tasbeehName = 'Subhanallah';
+    } else if (index == 2) tasbeehName = 'Alhamdulillah';
     else if (index == 3) tasbeehName = 'Allahu Akbar';
     else if (index == 4) tasbeehName = 'La ilaha illallah';
 
@@ -48,16 +68,16 @@ class _TasbeehPageState extends State<TasbeehPage> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Row(
             children: [
-              Icon(Icons.celebration, color: Colors.amber, size: 28),
+              const Icon(Icons.celebration, color: Colors.amber, size: 28),
               const SizedBox(width: 8),
-              const Text('Target Tercapai!'),
+              Text(context.l10n.targetReached),
             ],
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Selamat!',
+                context.l10n.congratulations,
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -75,14 +95,14 @@ class _TasbeehPageState extends State<TasbeehPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Lanjutkan'),
+              child: Text(context.l10n.continueButton),
             ),
             FilledButton.tonal(
               onPressed: () {
                 Navigator.pop(context);
                 _resetCounter(index);
               },
-              child: const Text('Hitung Ulang'),
+              child: Text(context.l10n.resetCounterButton),
             ),
           ],
         );
@@ -92,8 +112,9 @@ class _TasbeehPageState extends State<TasbeehPage> {
 
   void _resetCounter(int index) {
     setState(() {
-      if (index == 1) counter1 = 0;
-      else if (index == 2) counter2 = 0;
+      if (index == 1) {
+        counter1 = 0;
+      } else if (index == 2) counter2 = 0;
       else if (index == 3) counter3 = 0;
       else if (index == 4) counter4 = 0;
     });
@@ -110,152 +131,156 @@ class _TasbeehPageState extends State<TasbeehPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.deepPurple,
-        elevation: 0,
-        title: const Text(
-          'Tasbeeh (Tasbih)',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
-            onPressed: _resetAll,
-            tooltip: 'Reset Semua',
+    return Consumer<SettingsProvider>(
+      builder: (context, settings, _) {
+        return Scaffold(
+          backgroundColor: Colors.white,
+          appBar: AppBar(
+            backgroundColor: Colors.deepPurple,
+            elevation: 0,
+            title: Text(
+              context.l10n.tasbeeh,
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+            centerTitle: true,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.white),
+              onPressed: () => Navigator.pop(context),
+            ),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.refresh, color: Colors.white),
+                onPressed: _resetAll,
+                tooltip: context.l10n.resetAll,
+              ),
+            ],
           ),
-        ],
-      ),
-      bottomNavigationBar: const SimpleNav(),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.deepPurple.shade400,
-                    Colors.deepPurple.shade700,
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.deepPurple.withOpacity(0.3),
-                    blurRadius: 15,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: const Column(
-                children: [
-                  Text(
-                    'Tasbeeh Counter',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+          bottomNavigationBar: const SimpleNav(),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.deepPurple.shade400,
+                        Colors.deepPurple.shade700,
+                      ],
                     ),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'Hitung bacaan dzikir Anda dengan sempurna',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.white70,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 30),
-            _buildTasbeehCard(
-              'سُبْحَانَ اللهِ',
-              'Subhanallah',
-              'Mahasuci Allah',
-              counter1,
-              Colors.blue,
-              1,
-            ),
-            const SizedBox(height: 16),
-            _buildTasbeehCard(
-              'الْحَمْدُ لِلَّهِ',
-              'Alhamdulillah',
-              'Segala puji bagi Allah',
-              counter2,
-              Colors.green,
-              2,
-            ),
-            const SizedBox(height: 16),
-            _buildTasbeehCard(
-              'اللهُ أَكْبَرُ',
-              'Allahu Akbar',
-              'Allah Maha Besar',
-              counter3,
-              Colors.orange,
-              3,
-            ),
-            const SizedBox(height: 16),
-            _buildTasbeehCard(
-              'لَا إِلَهَ إِلَّا اللهُ',
-              'La ilaha illallah',
-              'Tidak ada tuhan selain Allah',
-              counter4,
-              Colors.red,
-              4,
-            ),
-            const SizedBox(height: 30),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.amber.shade50,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.amber, width: 2),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(
-                    children: [
-                      Icon(Icons.lightbulb, color: Colors.amber, size: 24),
-                      SizedBox(width: 8),
-                      Text(
-                        'Tips Tasbeeh',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.amber,
-                        ),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.deepPurple.withOpacity(0.3),
+                        blurRadius: 15,
+                        offset: const Offset(0, 8),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  _buildTipItem('Bacakan masing-masing dzikir sebanyak 33 kali'),
-                  _buildTipItem('Target standar: 33 Subhanallah, 33 Alhamdulillah, 33 Allahu Akbar'),
-                  _buildTipItem('Dapat dilakukan setelah setiap sholat lima waktu'),
-                  _buildTipItem('Fokuslah pada makna dan khusyunya dalam berdzikir'),
-                  _buildTipItem('Tekan tombol untuk menambah counter setiap bacaan'),
-                ],
-              ),
+                  child: Column(
+                    children: [
+                      Text(
+                        context.l10n.tasbeehCounter,
+                        style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        context.l10n.countDzikrYourself,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Colors.white70,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 30),
+                _buildTasbeehCard(
+                  'سُبْحَانَ اللهِ',
+                  'Subhanallah',
+                  'Mahasuci Allah',
+                  counter1,
+                  Colors.blue,
+                  1,
+                ),
+                const SizedBox(height: 16),
+                _buildTasbeehCard(
+                  'الْحَمْدُ لِلَّهِ',
+                  'Alhamdulillah',
+                  'Segala puji bagi Allah',
+                  counter2,
+                  Colors.green,
+                  2,
+                ),
+                const SizedBox(height: 16),
+                _buildTasbeehCard(
+                  'اللهُ أَكْبَرُ',
+                  'Allahu Akbar',
+                  'Allah Maha Besar',
+                  counter3,
+                  Colors.orange,
+                  3,
+                ),
+                const SizedBox(height: 16),
+                _buildTasbeehCard(
+                  'لَا إِلَهَ إِلَّا اللهُ',
+                  'La ilaha illallah',
+                  'Tidak ada tuhan selain Allah',
+                  counter4,
+                  Colors.red,
+                  4,
+                ),
+                const SizedBox(height: 30),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.amber, width: 2),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.lightbulb, color: Colors.amber, size: 24),
+                          const SizedBox(width: 8),
+                          Text(
+                            context.l10n.tasbeehTips,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.amber,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      _buildTipItem(context.l10n.recite33Times),
+                      _buildTipItem(context.l10n.standard33Target),
+                      _buildTipItem(context.l10n.afterEachPrayer),
+                      _buildTipItem(context.l10n.focusOnMeaning),
+                      _buildTipItem(context.l10n.pressButtonThenCount),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ],
             ),
-            const SizedBox(height: 20),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 

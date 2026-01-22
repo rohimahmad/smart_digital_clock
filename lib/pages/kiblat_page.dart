@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:sensors_plus/sensors_plus.dart';
 import '../services/location_service.dart';
 import '../widgets/simple_nav.dart';
+import '../extensions/localization_extension.dart';
 
 class KiblatPage extends StatefulWidget {
   const KiblatPage({super.key});
@@ -18,9 +19,19 @@ class _KiblatPageState extends State<KiblatPage> {
   double? longitude;
   double kiblatDirection = 0;
   bool isLoadingLocation = true;
+  bool _initStateCompleted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initStateCompleted) {
+      setState(() {}); // Force rebuild when locale changes
+    }
+  }
 
   @override
   void initState() {
+    _initStateCompleted = true; // Set FIRST
     super.initState();
     _initializeLocation();
     _initializeCompass();
@@ -156,7 +167,7 @@ class _KiblatPageState extends State<KiblatPage> {
                 children: [
                   const CircularProgressIndicator(color: Colors.deepPurple),
                   const SizedBox(height: 16),
-                  const Text('Mengambil lokasi otomatis...'),
+                  Text(context.l10n.loadingLocation),
                 ],
               ),
             )

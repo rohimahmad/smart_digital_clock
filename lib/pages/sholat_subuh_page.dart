@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/simple_nav.dart';
+import '../extensions/localization_extension.dart';
 
 class SholatSubuhPage extends StatelessWidget {
   const SholatSubuhPage({super.key});
@@ -15,9 +16,9 @@ class SholatSubuhPage extends StatelessWidget {
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Jadwal Sholat Subuh',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          context.l10n.prayerTimeSubuh,
+          style: const TextStyle(color: Colors.white),
         ),
       ),
       bottomNavigationBar: const SimpleNav(),

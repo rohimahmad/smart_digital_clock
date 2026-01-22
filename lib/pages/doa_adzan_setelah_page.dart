@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../widgets/simple_nav.dart';
+import '../extensions/localization_extension.dart';
+import '../providers/settings_provider.dart';
 
 class DoaAdzanSetelahPage extends StatefulWidget {
   const DoaAdzanSetelahPage({super.key});
@@ -11,11 +14,21 @@ class DoaAdzanSetelahPage extends StatefulWidget {
 class _DoaAdzanSetelahPageState extends State<DoaAdzanSetelahPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  bool _initStateCompleted = false;
 
   @override
   void initState() {
+    _initStateCompleted = true; // Set FIRST
     super.initState();
     _tabController = TabController(length: 5, vsync: this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initStateCompleted) {
+      setState(() {}); // Force rebuild when locale changes
+    }
   }
 
   @override
@@ -26,67 +39,71 @@ class _DoaAdzanSetelahPageState extends State<DoaAdzanSetelahPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.deepPurple,
-        title: const Text('Doa Setelah Mendengar Adzan'),
-        centerTitle: true,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          indicatorColor: Colors.white,
-          tabs: const [
-            Tab(text: 'Subuh'),
-            Tab(text: 'Dzuhur'),
-            Tab(text: 'Ashar'),
-            Tab(text: 'Maghrib'),
-            Tab(text: 'Isya'),
-          ],
-        ),
-      ),
-      bottomNavigationBar: const SimpleNav(),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildDoaSetelahAdzanTab(
-            'Doa Setelah Mendengar Adzan Subuh',
-            'Subuh',
-            '05:24 WIB',
-            Colors.blue,
+    return Consumer<SettingsProvider>(
+      builder: (context, settings, _) {
+        return Scaffold(
+          backgroundColor: Colors.white,
+          appBar: AppBar(
+            backgroundColor: Colors.deepPurple,
+            title: Text(context.l10n.doaAzanAfter),
+            centerTitle: true,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.white),
+              onPressed: () => Navigator.pop(context),
+            ),
+            bottom: TabBar(
+              controller: _tabController,
+              labelColor: Colors.white,
+              unselectedLabelColor: Colors.white70,
+              indicatorColor: Colors.white,
+              tabs: const [
+                Tab(text: 'Subuh'),
+                Tab(text: 'Dzuhur'),
+                Tab(text: 'Ashar'),
+                Tab(text: 'Maghrib'),
+                Tab(text: 'Isya'),
+              ],
+            ),
           ),
-          _buildDoaSetelahAdzanTab(
-            'Doa Setelah Mendengar Adzan Dzuhur',
-            'Dzuhur',
-            '12:18 WIB',
-            Colors.orange,
+          bottomNavigationBar: const SimpleNav(),
+          body: TabBarView(
+            controller: _tabController,
+            children: [
+              _buildDoaSetelahAdzanTab(
+                '${context.l10n.doaAzanAfter} Subuh',
+                'Subuh',
+                '05:24 WIB',
+                Colors.blue,
+              ),
+              _buildDoaSetelahAdzanTab(
+                '${context.l10n.doaAzanAfter} Dzuhur',
+                'Dzuhur',
+                '12:18 WIB',
+                Colors.orange,
+              ),
+              _buildDoaSetelahAdzanTab(
+                '${context.l10n.doaAzanAfter} Ashar',
+                'Ashar',
+                '15:42 WIB',
+                Colors.deepOrange,
+              ),
+              _buildDoaSetelahAdzanTab(
+                '${context.l10n.doaAzanAfter} Maghrib',
+                'Maghrib',
+                '18:15 WIB',
+                Colors.purple,
+              ),
+              _buildDoaSetelahAdzanTab(
+                '${context.l10n.doaAzanAfter} Isya',
+                'Isya',
+                '19:30 WIB',
+                Colors.indigo,
+              ),
+            ],
           ),
-          _buildDoaSetelahAdzanTab(
-            'Doa Setelah Mendengar Adzan Ashar',
-            'Ashar',
-            '15:42 WIB',
-            Colors.deepOrange,
-          ),
-          _buildDoaSetelahAdzanTab(
-            'Doa Setelah Mendengar Adzan Maghrib',
-            'Maghrib',
-            '18:15 WIB',
-            Colors.purple,
-          ),
-          _buildDoaSetelahAdzanTab(
-            'Doa Setelah Mendengar Adzan Isya',
-            'Isya',
-            '19:30 WIB',
-            Colors.indigo,
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -110,7 +127,7 @@ class _DoaAdzanSetelahPageState extends State<DoaAdzanSetelahPage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Waktu Sholat $waktu',
+                  '${context.l10n.prayerTime} $waktu',
                   style: TextStyle(
                     fontSize: 12,
                     color: Colors.grey,
@@ -157,9 +174,9 @@ class _DoaAdzanSetelahPageState extends State<DoaAdzanSetelahPage>
           const SizedBox(height: 20),
 
           // Doa Title
-          const Text(
-            'Doa Setelah Mendengar Adzan',
-            style: TextStyle(
+          Text(
+            context.l10n.doaAzanAfter,
+            style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
@@ -167,6 +184,15 @@ class _DoaAdzanSetelahPageState extends State<DoaAdzanSetelahPage>
           const SizedBox(height: 20),
 
           // Doa Arab
+          Text(
+            context.l10n.arabicText,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey,
+            ),
+          ),
+          const SizedBox(height: 8),
           const Text(
             'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ',
             textAlign: TextAlign.center,
@@ -180,6 +206,15 @@ class _DoaAdzanSetelahPageState extends State<DoaAdzanSetelahPage>
 
           // Transliterasi
           Text(
+            context.l10n.transliteration,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
             'Allahumma shalli \'ala Muhammadin wa \'ala ali Muhammadin kama sallaita \'ala Ibrahima wa \'ala ali Ibrahima innaka hamidun majid',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -189,7 +224,16 @@ class _DoaAdzanSetelahPageState extends State<DoaAdzanSetelahPage>
           ),
           const SizedBox(height: 12),
 
-          // Arti/Terjemahan
+          // Meaning
+          Text(
+            context.l10n.meaning,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey,
+            ),
+          ),
+          const SizedBox(height: 8),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
@@ -197,9 +241,9 @@ class _DoaAdzanSetelahPageState extends State<DoaAdzanSetelahPage>
               color: Colors.grey.shade50,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Text(
-              'Ya Allah, bershalawatlah kepada Muhammad dan keluarga Muhammad, sebagaimana Engkau telah bershalawat kepada Ibrahim dan keluarga Ibrahim. Sesungguhnya Engkau adalah Maha Terpuji, Maha Agung.',
-              style: TextStyle(
+            child: Text(
+              context.l10n.doaAdzanAfterMeaning,
+              style: const TextStyle(
                 fontSize: 13,
                 height: 1.6,
                 color: Colors.black87,
@@ -220,13 +264,13 @@ class _DoaAdzanSetelahPageState extends State<DoaAdzanSetelahPage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.lightbulb, color: Colors.amber, size: 20),
-                    SizedBox(width: 8),
+                    const Icon(Icons.lightbulb, color: Colors.amber, size: 20),
+                    const SizedBox(width: 8),
                     Text(
-                      'Tips Penting',
-                      style: TextStyle(
+                      context.l10n.tipsImportant,
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: Colors.amber,
@@ -235,11 +279,11 @@ class _DoaAdzanSetelahPageState extends State<DoaAdzanSetelahPage>
                   ],
                 ),
                 const SizedBox(height: 12),
-                _buildTipItem('Bacakan doa ini setelah adzan selesai'),
+                _buildTipItem(context.l10n.reciteDuringAzanFinish),
                 const SizedBox(height: 8),
-                _buildTipItem('Lebih utama untuk membaca doa ini dengan khusyuk'),
+                _buildTipItem(context.l10n.readWithHumility),
                 const SizedBox(height: 8),
-                _buildTipItem('Sempurnakanmu dengan niat yang ikhlas untuk Allah'),
+                _buildTipItem(context.l10n.sincereNeed),
               ],
             ),
           ),

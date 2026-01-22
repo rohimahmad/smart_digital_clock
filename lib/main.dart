@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'dart:convert';
 import 'providers/settings_provider.dart';
 import 'providers/location_provider.dart';
+import 'providers/audio_provider.dart';
+import 'l10n/app_localizations.dart';
 import 'pages/login_page.dart';
 import 'pages/signup_page.dart';
 import 'pages/dashboard_page.dart';
@@ -21,12 +24,17 @@ import 'pages/settings_page.dart';
 import 'pages/about_page.dart';
 import 'services/notification_service.dart';
 import 'services/prayer_time_service.dart';
+import 'services/audio_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
   // Initialize timezone database
   tz.initializeTimeZones();
+  
+  // Initialize audio service
+  final audioService = AudioService();
+  await audioService.initialize();
   
   // TEMPORARY: Clear old SharedPreferences format on first run
   final prefs = await SharedPreferences.getInstance();
@@ -58,8 +66,15 @@ void main() async {
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider.value(value: settingsProvider),
-        ChangeNotifierProvider.value(value: locationProvider),
+        ChangeNotifierProvider<SettingsProvider>(create: (_) => settingsProvider),
+        ChangeNotifierProvider<LocationProvider>(create: (_) => locationProvider),
+        ChangeNotifierProvider<AudioProvider>(
+          create: (_) {
+            final audioProvider = AudioProvider();
+            audioProvider.initialize();
+            return audioProvider;
+          },
+        ),
       ],
       child: const SmartClockApp(),
     ),
@@ -73,6 +88,7 @@ class SmartClockApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<SettingsProvider>(
       builder: (context, settingsProvider, _) {
+        print('🔄 SmartClockApp Consumer rebuilt - Current locale: ${settingsProvider.getLocale()}');
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'Smart Digital Clock',
@@ -80,6 +96,13 @@ class SmartClockApp extends StatelessWidget {
           darkTheme: settingsProvider.getThemeData(Brightness.dark),
           themeMode: _getThemeMode(settingsProvider),
           locale: settingsProvider.getLocale(),
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
           initialRoute: '/login',
           routes: {
             '/login': (context) => const LoginPage(),

@@ -72,7 +72,9 @@ class SettingsProvider extends ChangeNotifier {
     _selectedLanguage = language;
     await _prefs.setString('selected_language', language);
     print('✓ Language changed to: $language');
+    print('✓ Current locale: ${getLocale()}');
     notifyListeners();
+    print('✓ Listeners notified');
   }
 
   // Time Format setter

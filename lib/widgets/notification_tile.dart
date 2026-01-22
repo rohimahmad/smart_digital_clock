@@ -18,7 +18,7 @@ class NotificationTile extends StatelessWidget {
       title: Text(title, style: const TextStyle(fontSize: 18)),
       value: value,
       onChanged: onChanged,
-      activeColor: Colors.deepPurple,
+      activeThumbColor: Colors.deepPurple,
     );
   }
 }

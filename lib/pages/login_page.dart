@@ -14,9 +14,20 @@ class _LoginPageState extends State<LoginPage> {
   late TextEditingController passwordController;
   bool _isPasswordVisible = false;
   bool _isLoading = false;
+  bool _initStateCompleted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Force rebuild ketika locale berubah (saat user ganti bahasa)
+    if (_initStateCompleted) {
+      setState(() {});
+    }
+  }
 
   @override
   void initState() {
+    _initStateCompleted = true; // Set FIRST
     super.initState();
     emailController = TextEditingController();
     passwordController = TextEditingController();

@@ -4,7 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../widgets/simple_nav.dart';
 import '../providers/settings_provider.dart';
+import '../providers/audio_provider.dart';
 import '../services/prayer_time_service.dart';
+import '../extensions/localization_extension.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -14,8 +16,27 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
+  bool _initStateCompleted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Force rebuild ketika locale berubah (saat user ganti bahasa)
+    if (_initStateCompleted) {
+      print('🎯 SettingsPage.didChangeDependencies() called - forcing rebuild');
+      setState(() {});
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _initStateCompleted = true;
+  }
+
   @override
   Widget build(BuildContext context) {
+    print('🎨 SettingsPage.build() - Current locale from context: ${Localizations.localeOf(context)}');
     return Consumer<SettingsProvider>(
       builder: (context, settingsProvider, _) {
         return Scaffold(
@@ -23,7 +44,7 @@ class _SettingsPageState extends State<SettingsPage> {
           appBar: AppBar(
             backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
             elevation: 0,
-            title: const Text('Pengaturan'),
+            title: Text(context.l10n.settings),
             leading: IconButton(
               icon: const Icon(Icons.arrow_back),
               onPressed: () => Navigator.pop(context),
@@ -38,7 +59,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildSectionTitle('Notifikasi'),
+                    _buildSectionTitle(context.l10n.notifications),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
@@ -46,7 +67,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        settingsProvider.notificationsEnabled ? '● Aktif' : '● Nonaktif',
+                        settingsProvider.notificationsEnabled ? context.l10n.active : context.l10n.inactive,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -59,8 +80,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 15),
                 _buildSettingsTile(
                   icon: Icons.notifications,
-                  title: 'Aktifkan Notifikasi',
-                  subtitle: 'Terima notifikasi untuk jadwal sholat',
+                  title: context.l10n.enableNotificationsLabel,
+                  subtitle: context.l10n.enableNotificationsDesc,
                   trailing: Switch(
                     value: settingsProvider.notificationsEnabled,
                     onChanged: (value) async {
@@ -76,8 +97,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(height: 10),
                   _buildSettingsTile(
                     icon: Icons.mosque,
-                    title: 'Pengingat Sholat',
-                    subtitle: 'Notifikasi jadwal sholat 10 menit sebelum waktu',
+                    title: context.l10n.prayerRemindersLabel,
+                    subtitle: context.l10n.prayerRemindersDesc,
                     trailing: Switch(
                       value: settingsProvider.prayerRemindersEnabled,
                       onChanged: (value) async {
@@ -89,8 +110,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(height: 10),
                   _buildSettingsTile(
                     icon: Icons.volume_up,
-                    title: 'Suara Notifikasi',
-                    subtitle: 'Putar suara saat notifikasi masuk',
+                    title: context.l10n.soundNotificationLabel,
+                    subtitle: context.l10n.soundNotificationDesc,
                     trailing: Switch(
                       value: settingsProvider.soundEnabled,
                       onChanged: (value) async {
@@ -100,10 +121,149 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                   ),
                   const SizedBox(height: 10),
+                  // Audio Settings - Select Sound
+                  Consumer<AudioProvider>(
+                    builder: (context, audioProvider, _) {
+                      return Column(
+                        children: [
+                          // Use Default Sound Toggle
+                          _buildSettingsTile(
+                            icon: Icons.music_note,
+                            title: context.l10n.useDefaultSound,
+                            subtitle: context.l10n.useDefaultSoundDesc,
+                            trailing: Switch(
+                              value: !audioProvider.useCustomSound,
+                              onChanged: (value) async {
+                                if (value) {
+                                  await audioProvider.toggleUseCustomSound(false);
+                                }
+                              },
+                              activeThumbColor: Colors.deepPurple,
+                            ),
+                          ),
+                          if (audioProvider.useCustomSound)
+                            const SizedBox(height: 10),
+                          if (audioProvider.useCustomSound)
+                            // Use Custom Sound Toggle
+                            _buildSettingsTile(
+                              icon: Icons.audio_file,
+                              title: context.l10n.useCustomSound,
+                              subtitle: audioProvider.customSoundPath != null
+                                  ? audioProvider.getCurrentSoundName()
+                                  : context.l10n.noSoundSelected,
+                              onTap: () async {
+                                bool success = await audioProvider.pickAudioFile();
+                                if (success && mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(context.l10n.soundSelected),
+                                      duration: const Duration(seconds: 2),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                          if (!audioProvider.useCustomSound)
+                            const SizedBox(height: 10),
+                          if (!audioProvider.useCustomSound)
+                            // Custom Sound Option Button
+                            _buildSettingsTile(
+                              icon: Icons.add_circle_outline,
+                              title: context.l10n.useCustomSound,
+                              subtitle: context.l10n.useCustomSoundDesc,
+                              trailing: const Icon(Icons.arrow_forward_ios,
+                                  size: 16, color: Colors.grey),
+                              onTap: () async {
+                                bool success = await audioProvider.pickAudioFile();
+                                if (success && mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(context.l10n.soundSelected),
+                                      duration: const Duration(seconds: 2),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                          const SizedBox(height: 10),
+                          // Sound Volume Slider
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      context.l10n.soundVolume,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                        color: Theme.of(context).textTheme.bodyMedium?.color,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${(audioProvider.soundVolume * 100).toStringAsFixed(0)}%',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Slider(
+                                  value: audioProvider.soundVolume,
+                                  min: 0.0,
+                                  max: 1.0,
+                                  divisions: 10,
+                                  label: '${(audioProvider.soundVolume * 100).toStringAsFixed(0)}%',
+                                  onChanged: (value) async {
+                                    await audioProvider.setSoundVolume(value);
+                                  },
+                                  activeColor: Colors.deepPurple,
+                                  inactiveColor: Colors.grey.shade300,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          // Test Sound Button
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                onPressed: audioProvider.isPlayingTestSound
+                                    ? null
+                                    : () => audioProvider.playTestSound(),
+                                icon: Icon(
+                                  audioProvider.isPlayingTestSound
+                                      ? Icons.stop
+                                      : Icons.play_arrow,
+                                ),
+                                label: Text(
+                                  audioProvider.isPlayingTestSound
+                                      ? 'Playing...'
+                                      : context.l10n.testSound,
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.deepPurple,
+                                  foregroundColor: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 10),
                   _buildSettingsTile(
                     icon: Icons.vibration,
-                    title: 'Getaran',
-                    subtitle: 'Getaran saat notifikasi masuk',
+                    title: context.l10n.vibrationLabel,
+                    subtitle: context.l10n.vibrationDesc,
                     trailing: Switch(
                       value: settingsProvider.vibrationEnabled,
                       onChanged: (value) async {
@@ -139,10 +299,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 ],
                 const SizedBox(height: 30),
                 // Appearance Section
-                _buildSectionTitle('Tampilan'),
+                _buildSectionTitle(context.l10n.appearance),
                 _buildDropdownTile(
                   icon: Icons.brightness_6,
-                  title: 'Mode Tema',
+                  title: context.l10n.themeModeLabel,
                   value: settingsProvider.themeMode,
                   items: const ['Otomatis', 'Gelap', 'Terang'],
                   onChanged: (value) async {
@@ -154,8 +314,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 10),
                 _buildSettingsTile(
                   icon: Icons.phone_iphone,
-                  title: 'Gunakan Tema Sistem',
-                  subtitle: 'Ikuti tema sistem operasi',
+                  title: context.l10n.useSystemThemeLabel,
+                  subtitle: context.l10n.useSystemThemeDesc,
                   trailing: Switch(
                     value: settingsProvider.useSystemTheme,
                     onChanged: (value) async {
@@ -167,19 +327,32 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 10),
                 _buildDropdownTile(
                   icon: Icons.language,
-                  title: 'Bahasa',
+                  title: context.l10n.language,
                   value: settingsProvider.selectedLanguage,
                   items: const ['Indonesia', 'English', 'العربية'],
                   onChanged: (value) async {
                     if (value != null) {
+                      print('🌍 Mengubah bahasa ke: $value');
                       await settingsProvider.setLanguage(value);
+                      print('✅ Bahasa berhasil diubah');
+                      
+                      // Tampilkan snackbar confirmation
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('${context.l10n.languageSuccessfullyChanged} $value'),
+                            duration: const Duration(seconds: 2),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      }
                     }
                   },
                 ),
                 const SizedBox(height: 10),
                 _buildDropdownTile(
                   icon: Icons.schedule,
-                  title: 'Format Waktu',
+                  title: context.l10n.timeFormatLabel,
                   value: settingsProvider.selectedTimeFormat,
                   items: const ['12 Jam', '24 Jam'],
                   onChanged: (value) async {
@@ -190,11 +363,11 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 const SizedBox(height: 30),
                 // Account Section
-                _buildSectionTitle('Akun'),
+                _buildSectionTitle(context.l10n.account),
                 _buildSettingsTile(
                   icon: Icons.person,
-                  title: 'Kelola Akun',
-                  subtitle: 'Lihat dan kelola profil akun Anda',
+                  title: context.l10n.manageAccountLabel,
+                  subtitle: context.l10n.manageAccountDesc,
                   onTap: () {
                     Navigator.pushNamed(context, '/profile');
                   },
@@ -202,8 +375,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 10),
                 _buildSettingsTile(
                   icon: Icons.lock,
-                  title: 'Ubah Password',
-                  subtitle: 'Perbarui kata sandi akun Anda',
+                  title: context.l10n.changePasswordLabel,
+                  subtitle: context.l10n.changePasswordDesc,
                   onTap: () {
                     _showChangePasswordDialog();
                   },
@@ -211,15 +384,15 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 10),
                 _buildSettingsTile(
                   icon: Icons.person_add,
-                  title: 'Buat Akun Baru',
-                  subtitle: 'Daftar dengan akun baru',
+                  title: context.l10n.createNewAccountLabel,
+                  subtitle: context.l10n.createNewAccountDesc,
                   onTap: () {
                     Navigator.pushNamed(context, '/signup');
                   },
                 ),
                 const SizedBox(height: 30),
                 // Prayer Method Section
-                _buildSectionTitle('Jadwal Sholat'),
+                _buildSectionTitle(context.l10n.prayerMethod),
                 FutureBuilder<int>(
                   future: _getCurrentPrayerMethod(),
                   builder: (context, snapshot) {
@@ -233,8 +406,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     
                     return _buildSettingsTile(
                       icon: Icons.mosque,
-                      title: 'Metode Hisab Waktu Sholat',
-                      subtitle: 'Pilih metode perhitungan waktu sholat',
+                      title: context.l10n.prayerMethodLabel,
+                      subtitle: context.l10n.prayerMethodDesc,
                       onTap: () {
                         _showPrayerMethodDialog(currentMethod, methodIds, methodNames);
                       },
@@ -267,11 +440,11 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 const SizedBox(height: 30),
                 // Other Section
-                _buildSectionTitle('Lainnya'),
+                _buildSectionTitle(context.l10n.others),
                 _buildSettingsTile(
                   icon: Icons.info,
-                  title: 'Tentang Aplikasi',
-                  subtitle: 'Versi 1.0.0 | Smart Digital Clock',
+                  title: context.l10n.aboutAppLabel,
+                  subtitle: context.l10n.aboutAppDesc,
                   onTap: () {
                     Navigator.pushNamed(context, '/about');
                   },
@@ -279,8 +452,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 10),
                 _buildSettingsTile(
                   icon: Icons.privacy_tip,
-                  title: 'Kebijakan Privasi',
-                  subtitle: 'Baca kebijakan privasi kami',
+                  title: context.l10n.privacyPolicyLabel,
+                  subtitle: context.l10n.privacyPolicyDesc,
                   onTap: () {
                     _showPrivacyPolicy();
                   },
@@ -288,8 +461,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 10),
                 _buildSettingsTile(
                   icon: Icons.help,
-                  title: 'Bantuan & Dukungan',
-                  subtitle: 'Dapatkan bantuan dengan aplikasi',
+                  title: context.l10n.helpAndSupportLabel,
+                  subtitle: context.l10n.helpAndSupportDesc,
                   onTap: () {
                     _showHelpDialog();
                   },
@@ -459,37 +632,37 @@ class _SettingsPageState extends State<SettingsPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Ubah Password'),
+        title: Text(context.l10n.changePasswordTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: passwordController,
               obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Password Lama',
-                border: OutlineInputBorder(),
-                hintText: 'Masukkan password saat ini',
+              decoration: InputDecoration(
+                labelText: context.l10n.oldPassword,
+                border: const OutlineInputBorder(),
+                hintText: context.l10n.enterCurrentPassword,
               ),
             ),
             const SizedBox(height: 15),
             TextField(
               controller: newPasswordController,
               obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Password Baru',
-                border: OutlineInputBorder(),
-                hintText: 'Minimal 6 karakter',
+              decoration: InputDecoration(
+                labelText: context.l10n.newPassword,
+                border: const OutlineInputBorder(),
+                hintText: context.l10n.minimumSixCharacters,
               ),
             ),
             const SizedBox(height: 15),
             TextField(
               controller: confirmPasswordController,
               obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Konfirmasi Password',
-                border: OutlineInputBorder(),
-                hintText: 'Masukkan ulang password baru',
+              decoration: InputDecoration(
+                labelText: context.l10n.confirmPasswordLabel,
+                border: const OutlineInputBorder(),
+                hintText: context.l10n.reenterNewPassword,
               ),
             ),
           ],
@@ -509,7 +682,7 @@ class _SettingsPageState extends State<SettingsPage> {
               Navigator.pop(context);
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.deepPurple),
-            child: const Text('Simpan', style: TextStyle(color: Colors.white)),
+            child: Text(context.l10n.save, style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -629,21 +802,17 @@ class _SettingsPageState extends State<SettingsPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Kebijakan Privasi'),
-        content: const SingleChildScrollView(
+        title: Text(context.l10n.privacyPolicy),
+        content: SingleChildScrollView(
           child: Text(
-            'Smart Digital Clock menghormati privasi pengguna. Data lokasi, preferensi sholat, dan pengaturan disimpan secara lokal di perangkat Anda.\n\n'
-            '• Kami tidak mengumpulkan data pribadi tanpa persetujuan\n'
-            '• Data lokasi hanya digunakan untuk menentukan waktu sholat\n'
-            '• Pengaturan disimpan menggunakan SharedPreferences\n'
-            '• Aplikasi ini tidak memiliki akses internet untuk data tracking',
+            context.l10n.privacyPolicyContent,
           ),
         ),
         actions: [
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(backgroundColor: Colors.deepPurple),
-            child: const Text('Mengerti', style: TextStyle(color: Colors.white)),
+            child: Text(context.l10n.understand, style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -654,23 +823,23 @@ class _SettingsPageState extends State<SettingsPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Bantuan & Dukungan'),
+        title: Text(context.l10n.helpAndSupport),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHelpItem(
-                title: 'Cara Menggunakan',
-                description: 'Aplikasi menampilkan waktu sholat berdasarkan lokasi Anda. Aktifkan notifikasi untuk mendapat pengingat jadwal sholat.',
+                title: context.l10n.howToUseTitle,
+                description: context.l10n.howToUseDesc,
               ),
               _buildHelpItem(
-                title: 'Pengaturan Tema',
-                description: 'Pilih tema Otomatis (mengikuti sistem), Gelap, atau Terang sesuai preferensi Anda.',
+                title: context.l10n.themeSettingsTitle,
+                description: context.l10n.themeSettingsDesc,
               ),
               _buildHelpItem(
-                title: 'Format Waktu',
-                description: 'Pilih tampilan jam 12 jam dengan AM/PM atau 24 jam.',
+                title: context.l10n.timeFormatHelpTitle,
+                description: context.l10n.timeFormatHelpDesc,
               ),
             ],
           ),
@@ -679,7 +848,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(backgroundColor: Colors.deepPurple),
-            child: const Text('Tutup', style: TextStyle(color: Colors.white)),
+            child: Text(context.l10n.close, style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -733,7 +902,7 @@ class _SettingsPageState extends State<SettingsPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Pilih Metode Hisab'),
+        title: Text(context.l10n.selectPrayerCalculationMethod),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -766,7 +935,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(backgroundColor: Colors.deepPurple),
-            child: const Text('Tutup', style: TextStyle(color: Colors.white)),
+            child: Text(context.l10n.close, style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -777,12 +946,12 @@ class _SettingsPageState extends State<SettingsPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Keluar Akun?'),
-        content: const Text('Apakah Anda yakin ingin keluar? Pengaturan Anda akan tetap tersimpan.'),
+        title: Text(context.l10n.logoutTitle),
+        content: Text(context.l10n.logoutMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Batal'),
+            child: Text(context.l10n.cancelButton),
           ),
           ElevatedButton(
             onPressed: () {
@@ -790,7 +959,7 @@ class _SettingsPageState extends State<SettingsPage> {
               Navigator.pushReplacementNamed(context, '/login');
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Keluar', style: TextStyle(color: Colors.white)),
+            child: Text(context.l10n.logoutButton, style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
